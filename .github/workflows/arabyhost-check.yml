@@ -1,0 +1,34 @@
+name: ArabyHost plugin
+on:
+  push:
+    branches: [ check ]
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+    - run: .github/check.ps1
+      shell: powershell
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v7
+    - run: .github/check.ps1
+      shell: pwsh
+  pester:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - run: |
+        Set-PSRepository PSGallery -InstallationPolicy Trusted
+        Install-Module Microsoft.PowerShell.SecretManagement -MinimumVersion 1.1.0 -Repository PSGallery -Force -Confirm:$false -ErrorAction Stop
+        Install-Module Microsoft.PowerShell.PlatyPS -MinimumVersion 1.0.4 -Repository PSGallery -Force -Confirm:$false -ErrorAction Stop
+        Import-Module Pester -MaximumVersion 5.99
+        Import-Module Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.4
+        Import-Module Microsoft.PowerShell.SecretManagement -MinimumVersion 1.1.0
+        Invoke-Pester -Configuration ([PesterConfiguration]@{Run=@{Exit=$true}})
+      shell: pwsh
